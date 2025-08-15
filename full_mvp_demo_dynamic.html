@@ -1,0 +1,514 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CareerPath Pro — Interactive MVP Demo (Dynamic Goal→Pathway)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>html,body,#root{height:100%} body{background:#0b1220;color:#e6eef8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+// --- Seeded pathways JSON for 10 roles (free-first focus) ---
+const ROLE_PATHWAY_DB = {
+  "data_analyst": {
+    display: "Data Analyst",
+    pathways: [
+      { type:"external", provider:"Google Data Analytics (Coursera)", timeline:"6 months (10 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Google Data Analytics Professional Certificate", modules:["Foundations: Data, Data Everywhere","Ask Questions to Make Data-Driven Decisions","Prepare Data for Exploration","Analyze Data with R","Capstone Project"], providerLink:"https://www.coursera.org/professional-certificates/google-data-analytics" },
+      { type:"external", provider:"Excel for Data Analysis (edX - IBM)", timeline:"4 weeks (4 hrs/week)", fee:0, currency:"USD", endOutcome:"Verified Skill Badge: Excel for Data Analysis", modules:["Excel Basics & Shortcuts","Data Cleaning","Pivot Tables","Charts & Dashboards"], providerLink:"https://www.edx.org/course/excel-for-data-analysis" },
+      { type:"external", provider:"SQL Essential Training (LinkedIn Learning)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate: SQL Essential Training (free trial)", modules:["Intro to SQL","Filtering & Sorting Data","Aggregations","Joins","Subqueries"], providerLink:"https://www.linkedin.com/learning/sql-essential-training" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Personalized Data Analytics Mastery + Portfolio Project", modules:["Custom Pre-Assessment","Adaptive SQL & Excel Learning","Case Simulations","AI-Curated Portfolio Project: Data Insights Dashboard"], providerLink:"#"}    ]
+  },
+  "supply_chain_analytics": {
+    display: "Supply Chain Analytics",
+    pathways: [
+      { type:"external", provider:"Supply Chain Analytics (Coursera - Rutgers)", timeline:"12 weeks (5–7 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate in Supply Chain Analytics + Capstone", modules:["Intro to Supply Chain Analytics","Data Analysis with Excel & SQL","Predictive Modelling for Supply Chains","Capstone Project"], providerLink:"https://www.coursera.org/learn/supply-chain-analytics" },
+      { type:"external", provider:"Lean Six Sigma Green (Free resources + Udemy)", timeline:"8 weeks (4 hrs/week)", fee:0, currency:"USD", endOutcome:"Lean Six Sigma basics + Project", modules:["Foundations of Lean Six Sigma","Process Mapping","Data Visualization","Hypothesis Testing","Project"], providerLink:"https://www.udemy.com/" },
+      { type:"external", provider:"Power BI for BI (LinkedIn Learning)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate: Power BI essentials (free trial)", modules:["Intro to Power BI","Data Modelling","Dashboard Design","Data Storytelling"], providerLink:"https://www.linkedin.com/learning/power-bi-essential-training" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Personalized Supply Chain Analytics Mastery", modules:["Custom Pre-Assessment","Adaptive Modules","Case Simulations","AI-Curated Portfolio Project: Demand Forecast Model"], providerLink:"#"}    ]
+  },
+  "product_manager": {
+    display: "Product Manager",
+    pathways: [
+      { type:"external", provider:"Agile Product Management (edX)", timeline:"6 weeks (5 hrs/week)", fee:0, currency:"USD", endOutcome:"Certificate: Agile Product Management", modules:["Product Fundamentals","Customer Discovery","Roadmapping","Metrics & OKRs"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Digital Product Management (Coursera - U. of Virginia)", timeline:"4 weeks (4 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Course Certificate (free audit available)", modules:["Intro to Product","Prioritization & Roadmaps","Stakeholder Mgmt","Launch Planning"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"Business Analytics for PMs (LinkedIn Learning)", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Data-driven decisions","A/B testing basics","Metrics for PMs"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Personalized PM Project & Portfolio", modules:["Pre-Assessment: PM skills","Adaptive PM Modules","Project Simulation","AI-Curated Portfolio Project"], providerLink:"#"}    ]
+  },
+  "digital_marketing": {
+    display: "Digital Marketing Specialist",
+    pathways: [
+      { type:"external", provider:"Fundamentals of Digital Marketing (Google Digital Garage)", timeline:"40 hours (self-paced)", fee:0, currency:"USD", endOutcome:"Certificate: Google Digital Garage", modules:["Marketing Basics","SEO Basics","Social Media","Analytics"], providerLink:"https://learndigital.withgoogle.com/" },
+      { type:"external", provider:"Meta Social Media Marketing (Coursera)", timeline:"6 months (5 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Course Certificate (free audit)", modules:["Social Media Strategy","Ads Basics","Creative & Measurement"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"SEO Foundations (LinkedIn Learning)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["SEO Basics","On-page SEO","Technical SEO","Analytics"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Personalized Marketing Portfolio", modules:["Pre-Assessment: Marketing Skills","Adaptive Campaign Modules","Live AI Q&A","Final Project: Campaign Case Study"], providerLink:"#"}    ]
+  },
+  "project_manager": {
+    display: "Project Manager",
+    pathways: [
+      { type:"external", provider:"Google Project Management (Coursera)", timeline:"6 months (5–8 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Google Project Management Certificate", modules:["Foundations of Project Management","Agile & Scrum","Scheduling & Risk","Capstone"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"Agile Leadership (edX)", timeline:"4 weeks (3 hrs/week)", fee:0, currency:"USD", endOutcome:"Certificate (audit)", modules:["Agile Principles","Team Facilitation","Iterative Planning"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Scrum Master Basics (LinkedIn Learning)", timeline:"2 weeks (2 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Scrum Roles","Ceremonies","Backlog Management"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Personalized PM Toolkit + Project", modules:["Pre-Assessment","Adaptive Planning Modules","Simulations","Portfolio Project"], providerLink:"#"}    ]
+  },
+  "ux_designer": {
+    display: "UX Designer",
+    pathways: [
+      { type:"external", provider:"UX Design (Google / Coursera)", timeline:"6 months (5 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Google UX Certificate", modules:["Foundations of UX","Wireframing","User Research","Portfolio"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"Interaction Design (edX)", timeline:"4 weeks (4 hrs/week)", fee:0, currency:"USD", endOutcome:"Skill Badge", modules:["Design Principles","Prototyping","User Testing"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Figma Essential Training (LinkedIn)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Figma Basics","Components","Prototyping"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Portfolio-Ready UX Projects", modules:["Pre-Assessment","Adaptive UX Modules","Design Critiques","Final Portfolio Project"], providerLink:"#"}    ]
+  },
+  "cybersecurity_analyst": {
+    display: "Cybersecurity Analyst",
+    pathways: [
+      { type:"external", provider:"Intro to Cybersecurity (Coursera)", timeline:"8 weeks (4 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Intro Certificate", modules:["Security Basics","Threat Landscape","Risk Management"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"Network Security (edX)", timeline:"4 weeks (4 hrs/week)", fee:0, currency:"USD", endOutcome:"Skill Badge", modules:["Network Fundamentals","Firewalls","VPNs"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Security Fundamentals (LinkedIn)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Authentication","Access Control","Monitoring"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Practical Security Playbook", modules:["Pre-Assessment","Adaptive Security Labs","Simulations","Final Project: Threat Analysis"], providerLink:"#"}    ]
+  },
+  "business_analyst": {
+    display: "Business Analyst",
+    pathways: [
+      { type:"external", provider:"Business Analytics (Coursera)", timeline:"5 months (5 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Course Certificate", modules:["Business Problem Framing","Data for BA","Stakeholder Mgmt","Case Project"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"Excel Skills for Business (edX)", timeline:"4 weeks (3 hrs/week)", fee:0, currency:"USD", endOutcome:"Skill Badge", modules:["Advanced Excel","Data Modeling","Dashboards"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Requirements Elicitation (LinkedIn)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Elicitation Techniques","User Stories","Acceptance Criteria"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"BA Portfolio + Case Study", modules:["Pre-Assessment","Adaptive BA Modules","Simulations","Final Portfolio Project"], providerLink:"#"}    ]
+  },
+  "hr_specialist": {
+    display: "HR Specialist",
+    pathways: [
+      { type:"external", provider:"People Management (Coursera)", timeline:"6 weeks (4 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Course Certificate", modules:["HR Fundamentals","Recruitment","Onboarding","Performance"], providerLink:"https://www.coursera.org/" },
+      { type:"external", provider:"HR Analytics (edX)", timeline:"4 weeks (3 hrs/week)", fee:0, currency:"USD", endOutcome:"Skill Badge", modules:["HR Metrics","Data for HR","Dashboards"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Learning & Development (LinkedIn)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["L&D Basics","Training Design","Evaluation"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"8 weeks (3 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"HR Toolkit & Case Study", modules:["Pre-Assessment","Adaptive HR Modules","Simulations","Final Project"], providerLink:"#"}    ]
+  },
+  "ai_ml_engineer": {
+    display: "AI/ML Engineer",
+    pathways: [
+      { type:"external", provider:"Machine Learning (Coursera - Andrew Ng)", timeline:"11 weeks (5–7 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Course Certificate (audit)", modules:["Supervised Learning","Unsupervised Learning","Neural Nets","Project"], providerLink:"https://www.coursera.org/learn/machine-learning" },
+      { type:"external", provider:"Intro to Deep Learning (edX)", timeline:"4 weeks (4 hrs/week)", fee:0, currency:"USD", endOutcome:"Skill Badge", modules:["NN basics","TensorFlow intro","Training & Eval"], providerLink:"https://www.edx.org/" },
+      { type:"external", provider:"Python for Data Science (LinkedIn)", timeline:"3 weeks (3 hrs/week)", fee:0, currency:"USD/month", endOutcome:"Certificate (trial)", modules:["Python basics","NumPy/Pandas","ML pipelines"], providerLink:"https://www.linkedin.com/learning/" },
+      { type:"ai_tutor", provider:"CareerPath Pro AI Tutor", timeline:"10 weeks (4 hrs/week)", fee:0, currency:"USD/month (demo)", endOutcome:"Project-ready ML Portfolio", modules:["Pre-Assessment","Adaptive ML Modules","Labs","Final Project"], providerLink:"#"}    ]
+  }
+};
+
+// --- Keyword mapping for simple role detection ---
+const ROLE_KEYWORDS = {
+  "data analyst": "data_analyst",
+  "data analytics": "data_analyst",
+  "supply chain": "supply_chain_analytics",
+  "supply chain analytics": "supply_chain_analytics",
+  "product manager": "product_manager",
+  "product management": "product_manager",
+  "digital marketing": "digital_marketing",
+  "marketing": "digital_marketing",
+  "project manager": "project_manager",
+  "project management": "project_manager",
+  "ux": "ux_designer",
+  "ux designer": "ux_designer",
+  "cybersecurity": "cybersecurity_analyst",
+  "security": "cybersecurity_analyst",
+  "business analyst": "business_analyst",
+  "business analysis": "business_analyst",
+  "hr": "hr_specialist",
+  "human resources": "hr_specialist",
+  "ml": "ai_ml_engineer",
+  "machine learning": "ai_ml_engineer",
+  "ai engineer": "ai_ml_engineer"
+};
+
+// initial dummy user
+const initialUser = {
+  name: "Demo Founder",
+  streak: 5,
+  readiness: 68,
+  goalConfidence: 72,
+  activeGoalKey: "data_analyst",
+  goals: [
+    { id:1, title: "Become a Data Analyst in 12 months", roleKey:"data_analyst", deadline: "2025-12-01", milestones: 3, done: 0 }
+  ],
+  skills: [
+    { name: "SQL", level: 60 },
+    { name: "Data Viz", level: 55 },
+    { name: "Statistics", level: 50 },
+    { name: "Product Sense", level: 40 }
+  ]
+};
+
+function detectRoleKeyFromText(text){
+  if(!text) return null;
+  const lower = text.toLowerCase();
+  for(const kw in ROLE_KEYWORDS){
+    if(lower.includes(kw)) return ROLE_KEYWORDS[kw];
+  }
+  // fallback heuristic: pick data_analyst
+  return "data_analyst";
+}
+
+// UI components (reusing previous design but wired to ROLE_PATHWAY_DB)
+function TopNav({tab, setTab}){
+  const tabs = ["Dashboard","Learn","Goals","Coaches"];
+  return (
+    <div className="px-6 py-4 flex items-center justify-between border-b border-zinc-800 bg-gradient-to-b from-zinc-900/40 to-transparent">
+      <div className="flex items-center gap-3">
+        <div className="text-xl font-bold">CareerPath Pro — MVP Demo (Free Pathways)</div>
+        <div className="text-sm text-zinc-400 italic">Dynamic Goal → 3 external + 1 AI Tutor</div>
+      </div>
+      <div className="flex items-center gap-4">
+        {tabs.map(t=> (
+          <button key={t} onClick={()=>setTab(t)} className={"px-3 py-2 rounded-md text-sm "+(tab===t?"bg-zinc-800 text-white":"text-zinc-300 hover:bg-zinc-800")}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProgressTracker({user, onNudge}){
+  return (
+    <div className="rounded-xl p-4 bg-zinc-900 border border-zinc-800 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-sm text-zinc-400">Streak</div>
+          <div className="text-3xl font-bold">{user.streak} days</div>
+        </div>
+        <div className="w-56">
+          <div className="text-sm text-zinc-400">Readiness</div>
+          <div className="h-4 rounded-full bg-zinc-800 overflow-hidden mt-1">
+            <div style={{width: user.readiness + "%"}} className="h-full bg-emerald-500"></div>
+          </div>
+          <div className="text-xs text-zinc-400 mt-1">{user.readiness}%</div>
+        </div>
+      </div>
+      <div className="mt-4">
+        <div className="text-sm text-zinc-400">Skills snapshot</div>
+        <div className="grid grid-cols-2 gap-2 mt-2">
+          {user.skills.map(s=> (
+            <div key={s.name} className="p-2 rounded-md bg-zinc-950 border border-zinc-800 text-sm">
+              <div className="flex justify-between"><div>{s.name}</div><div>{s.level}%</div></div>
+              <div className="h-2 bg-zinc-800 mt-2 rounded-full overflow-hidden"><div style={{width:s.level+"%"}} className="h-full bg-sky-500"></div></div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button onClick={()=>onNudge()} className="px-3 py-2 rounded-md bg-sky-600">Send check-in</button>
+        <button className="px-3 py-2 rounded-md bg-zinc-800 text-zinc-300">Export skills PDF</button>
+      </div>
+    </div>
+  );
+}
+
+function Dashboard({user, setUser}){
+  const [showHint, setShowHint] = useState(false);
+  const onNudge = ()=>{
+    setShowHint(true);
+    setTimeout(()=>setShowHint(false),2000);
+  };
+  const role = ROLE_PATHWAY_DB[user.activeGoalKey]?.display || "Goal";
+  return (
+    <div className="p-6 space-y-6">
+      <div className="grid grid-cols-3 gap-6">
+        <ProgressTracker user={user} onNudge={onNudge} />
+        <div className="col-span-2 rounded-xl p-4 bg-zinc-900 border border-zinc-800 shadow-sm">
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="text-sm text-zinc-400">Active Goal</div>
+              <div className="text-xl font-semibold">{role} — Active Pathway</div>
+              <div className="text-sm text-zinc-400 mt-2">Next: Module 2 — Expected +3% readiness</div>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-zinc-400">Goal Confidence</div>
+              <div className="text-2xl font-bold">{user.goalConfidence}%</div>
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="text-sm text-zinc-400">Modules</div>
+            <div className="mt-2 flex gap-2">
+              <div className="p-3 rounded-md bg-zinc-950 border border-zinc-800">Module 1 ✓</div>
+              <div className="p-3 rounded-md bg-zinc-900 border border-zinc-800">Module 2 — in progress</div>
+              <div className="p-3 rounded-md bg-zinc-900 border border-zinc-800">Module 3 — locked</div>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="rounded-md p-3 bg-zinc-950 border border-zinc-800">
+              <div className="text-sm text-zinc-400">Recent Activity</div>
+              <ul className="mt-2 text-sm list-disc ml-4 text-zinc-300">
+                <li>Completed pre-assessment (+2% readiness)</li>
+                <li>Booked intro call with coach</li>
+                <li>Shared milestone with peer</li>
+              </ul>
+            </div>
+            <div className="rounded-md p-3 bg-zinc-950 border border-zinc-800">
+              <div className="text-sm text-zinc-400">Quick Actions</div>
+              <div className="mt-2 flex gap-2">
+                <button onClick={()=>{ const u = {...user}; u.readiness=Math.min(100,u.readiness+1); setUser(u); }} className="px-3 py-2 rounded-md bg-emerald-600">Take 3-min quiz</button>
+                <button className="px-3 py-2 rounded-md bg-sky-600">Message coach</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl p-4 bg-zinc-900 border border-zinc-800">
+        <div className="flex justify-between items-center">
+          <div className="text-sm text-zinc-400">ICF Coach Discretion Engine (demo)</div>
+          <div className="text-xs text-zinc-400">Accept/Edit/Reject to instantly recalc Goal & Readiness</div>
+        </div>
+        <CoachDiscretion user={user} setUser={setUser} />
+      </div>
+    </div>
+  );
+}
+
+function Learn({user, setUser}){
+  const roleData = ROLE_PATHWAY_DB[user.activeGoalKey] || ROLE_PATHWAY_DB["data_analyst"];
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const startModule = (pathIdx) => {
+    const newUser = {...user, readiness: Math.min(100, user.readiness+3), streak: user.streak+1};
+    setUser(newUser);
+    alert("Started module — readiness bumped by +3% (demo).");
+  };
+  return (
+    <div className="p-6 space-y-6">
+      <div className="rounded-xl p-4 bg-zinc-900 border border-zinc-800 flex items-center justify-between">
+        <div>
+          <div className="text-sm text-zinc-400">Your Pathways for: <span className="font-semibold">{roleData.display}</span></div>
+          <div className="text-lg font-semibold">3 curated free/low-cost paths + 1 AI Tutor</div>
+        </div>
+        <div className="text-sm text-zinc-400">Pick one and start today</div>
+      </div>
+      <div className="grid grid-cols-4 gap-6">
+        {roleData.pathways.map((p, idx)=> (
+          <div key={idx} className={"rounded-xl p-4 bg-zinc-900 border border-zinc-800 "+(idx===selectedIndex?"ring-2 ring-sky-500":"")}>
+            <div className="flex justify-between items-start">
+              <div>
+                <div className="font-semibold">{p.provider}</div>
+                <div className="text-xs text-zinc-400">{p.timeline} • {p.endOutcome}</div>
+              </div>
+              <div className="text-sm text-zinc-400">{p.fee===0?"Free":(p.fee+" "+p.currency)}</div>
+            </div>
+            <div className="mt-3 text-sm text-zinc-300">{p.modules.slice(0,3).join(" • ")}</div>
+            <div className="mt-4 flex gap-2">
+              <button onClick={()=>startModule(idx)} className="px-3 py-2 rounded-md bg-sky-600">Start</button>
+              <button onClick={()=>setSelectedIndex(idx)} className="px-3 py-2 rounded-md bg-zinc-800 text-zinc-300">Details</button>
+              <a href={p.providerLink} target="_blank" rel="noreferrer" className="ml-auto text-xs text-zinc-400 underline">Open Provider</a>
+            </div>
+            {selectedIndex===idx && (
+              <div className="mt-3 text-xs text-zinc-300">
+                <div className="font-medium">Modules:</div>
+                <ol className="ml-4 list-decimal">
+                  {p.modules.map((m,i)=> <li key={i} className="mt-1">{m}</li>)}
+                </ol>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Goals({user, setUser}){
+  const [newGoal, setNewGoal] = useState("");
+  const [previewRole, setPreviewRole] = useState(null);
+
+  const onChangeGoalText = (txt)=>{
+    setNewGoal(txt);
+    const detected = detectRoleKeyFromText(txt);
+    setPreviewRole(detected);
+  };
+
+  const addGoal = ()=>{
+    if(!newGoal) return alert("Enter a goal text.");
+    const detected = detectRoleKeyFromText(newGoal);
+    const g = { id: Date.now(), title:newGoal, roleKey:detected, deadline:"2026-01-01", milestones:3, done:0};
+    setUser({...user, goals:[...user.goals, g], activeGoalKey: detected});
+    setNewGoal("");
+    alert("Goal created & active. Learn tab updated to show matched pathways.");
+  };
+  return (
+    <div className="p-6">
+      <div className="rounded-xl p-4 bg-zinc-900 border border-zinc-800">
+        <div className="text-sm text-zinc-400">Quick Goal Setup</div>
+        <div className="mt-2 flex gap-2">
+          <input value={newGoal} onChange={e=>onChangeGoalText(e.target.value)} placeholder="I want to be a Product Manager in FinTech in 9 months" className="flex-1 px-3 py-2 rounded-md bg-zinc-950 border border-zinc-800"/>
+          <button onClick={addGoal} className="px-3 py-2 rounded-md bg-emerald-600">Create & Activate</button>
+        </div>
+        <div className="mt-2 text-xs text-zinc-400">Detected role mapping preview: <span className="font-medium">{previewRole?ROLE_PATHWAY_DB[previewRole].display:"—"}</span></div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        {user.goals.map(g=> (
+          <div key={g.id} className="rounded-xl p-4 bg-zinc-900 border border-zinc-800">
+            <div className="flex justify-between"><div className="font-semibold">{g.title}</div><div className="text-sm text-zinc-400">{g.deadline}</div></div>
+            <div className="mt-2 text-sm text-zinc-300">Milestones: {g.milestones} • Completed: {g.done}</div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={()=>{ const uu = {...user}; uu.goals = uu.goals.map(x=> x.id===g.id?{...x, done: Math.min(x.milestones, x.done+1)}:x); uu.readiness = Math.min(100, uu.readiness+5); setUser(uu);}} className="px-3 py-2 rounded-md bg-sky-600">Mark milestone</button>
+              <button onClick={()=>{ setUser({...user, activeGoalKey: g.roleKey}); alert('Activated goal: Learn tab updated.'); }} className="px-3 py-2 rounded-md bg-zinc-800">Activate</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Coaches({user,setUser}){
+  const coachesDemo = [
+    { id:"c1", name:"Asha Rao", specialty:"Data Career Coach", rate:35, rating:4.8, bio:"ICF coach focusing on analytics career pivots." },
+    { id:"c2", name:"Vikram Sen", specialty:"Product & PM Coach", rate:45, rating:4.7, bio:"Helps frame projects and interview prep." },
+    { id:"c3", name:"Maya Patel", specialty:"Resilience Coach", rate:40, rating:4.9, bio:"Focus on motivation, accountability, burnout prevention." }
+  ];
+  const [selectedCoach, setSelectedCoach] = useState(null);
+  const book = (c) => {
+    alert("Calendly embed simulation: open Calendly to schedule. (Demo)");
+    setUser({...user, readiness: Math.min(100, user.readiness+2)});
+  };
+  return (
+    <div className="p-6">
+      <div className="rounded-xl p-4 bg-zinc-900 border border-zinc-800">
+        <div className="flex justify-between items-center">
+          <div><div className="text-sm text-zinc-400">Coach Marketplace</div><div className="font-semibold">Top coaches for your path</div></div>
+          <div className="text-sm text-zinc-400">Commissions: 20% (demo)</div>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-4">
+          {coachesDemo.map(c=> (
+            <div key={c.id} className="rounded-xl p-4 bg-zinc-950 border border-zinc-800">
+              <div className="flex justify-between items-start">
+                <div>
+                  <div className="font-semibold">{c.name}</div>
+                  <div className="text-xs text-zinc-400">{c.specialty}</div>
+                </div>
+                <div className="text-right text-xs text-zinc-400">
+                  <div>₹{c.rate}/session</div>
+                  <div>★ {c.rating}</div>
+                </div>
+              </div>
+              <div className="mt-3 text-sm text-zinc-300">{c.bio}</div>
+              <div className="mt-4 flex gap-2">
+                <button onClick={()=>{ setSelectedCoach(c); }} className="px-3 py-2 rounded-md bg-sky-600">View</button>
+                <button onClick={()=>book(c)} className="px-3 py-2 rounded-md bg-emerald-600">Book (Calendly)</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {selectedCoach && (
+        <div className="mt-4 rounded-xl p-4 bg-zinc-900 border border-zinc-800">
+          <div className="flex justify-between"><div className="font-semibold">{selectedCoach.name}</div><button onClick={()=>setSelectedCoach(null)} className="text-sm text-zinc-400">Close</button></div>
+          <div className="mt-2 text-sm text-zinc-300">{selectedCoach.bio}</div>
+          <div className="mt-4">
+            <div className="text-sm text-zinc-400">Sample coach recommendations (post-session)</div>
+            <CoachDemoRecommendations user={user} setUser={setUser} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Coach Discretion Engine components
+const initialRecs = [
+  { id:"r1", text:"Add weekly stakeholder demo to strengthen comms", impact:4 },
+  { id:"r2", text:"Ship 2 data-backed case studies for portfolio", impact:3 },
+  { id:"r3", text:"Reduce roadmap scope to 2 themes for focus", impact:2 }
+];
+
+function CoachDiscretion({user, setUser}){
+  const [recs, setRecs] = useState(initialRecs.map(r=>({...r, decision:"pending"})));
+  const applyDecision = (id, decision) => {
+    const newRecs = recs.map(r => r.id===id ? {...r, decision} : r);
+    setRecs(newRecs);
+    let delta = 0;
+    newRecs.forEach(r => {
+      if(r.decision==="accept") delta += r.impact;
+      if(r.decision==="edit") delta += Math.round(r.impact * 0.5);
+    });
+    setUser({...user, readiness: Math.max(0, Math.min(100, user.readiness + delta)), goalConfidence: Math.max(10, Math.min(95, user.goalConfidence + Math.round(delta*0.5)))});
+  };
+  return (
+    <div className="mt-3">
+      {recs.map(r=> (
+        <div key={r.id} className="flex items-center justify-between gap-4 mt-3 p-3 bg-zinc-950 border border-zinc-800 rounded-md">
+          <div>
+            <div className="text-sm font-medium">{r.text}</div>
+            <div className="text-xs text-zinc-400">Impact if accepted: +{r.impact} readiness</div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={()=>applyDecision(r.id,"accept")} className={"px-3 py-1 rounded-md " + (r.decision==="accept" ? "bg-emerald-600" : "bg-zinc-800")}>Accept</button>
+            <button onClick={()=>applyDecision(r.id,"edit")} className={"px-3 py-1 rounded-md " + (r.decision==="edit" ? "bg-amber-500" : "bg-zinc-800")}>Edit</button>
+            <button onClick={()=>applyDecision(r.id,"reject")} className={"px-3 py-1 rounded-md " + (r.decision==="reject" ? "bg-rose-500" : "bg-zinc-800")}>Reject</button>
+          </div>
+        </div>
+      ))}
+      <div className="mt-4 text-xs text-zinc-400">Note: This demo applies decisions instantly (prototype).</div>
+    </div>
+  );
+}
+
+function CoachDemoRecommendations({user,setUser}){
+  const [recs, setRecs] = useState(initialRecs.map(r=>({...r, decision:"pending"})));
+  const applyDecision = (id, decision) => {
+    const newRecs = recs.map(r => r.id===id ? {...r, decision} : r);
+    setRecs(newRecs);
+    let delta = 0;
+    newRecs.forEach(r => {
+      if(r.decision==="accept") delta += r.impact;
+      if(r.decision==="edit") delta += Math.round(r.impact * 0.5);
+    });
+    setUser({...user, readiness: Math.max(0, Math.min(100, user.readiness + delta))});
+  };
+  return (
+    <div className="mt-3">
+      {recs.map(r=> (
+        <div key={r.id} className="p-3 bg-zinc-950 border border-zinc-800 rounded-md mt-3 flex justify-between items-center">
+          <div>
+            <div className="font-medium">{r.text}</div>
+            <div className="text-xs text-zinc-400">Impact: +{r.impact} readiness</div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={()=>applyDecision(r.id,"accept")} className="px-3 py-1 rounded-md bg-emerald-600">Accept</button>
+            <button onClick={()=>applyDecision(r.id,"edit")} className="px-3 py-1 rounded-md bg-amber-500">Edit</button>
+            <button onClick={()=>applyDecision(r.id,"reject")} className="px-3 py-1 rounded-md bg-zinc-800">Reject</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Root app
+function AppRoot(){
+  const [tab, setTab] = useState("Dashboard");
+  const [user, setUser] = useState(initialUser);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <TopNav tab={tab} setTab={setTab} />
+      <div className="flex-1 overflow-auto">
+        {tab==="Dashboard" && <Dashboard user={user} setUser={setUser} />}
+        {tab==="Learn" && <Learn user={user} setUser={setUser} />}
+        {tab==="Goals" && <Goals user={user} setUser={setUser} />}
+        {tab==="Coaches" && <Coaches user={user} setUser={setUser} />}
+      </div>
+      <div className="p-4 border-t border-zinc-800 bg-zinc-950 flex items-center justify-between">
+        <div className="text-xs text-zinc-400">Demo: All data is dummy & free. Replace with APIs in production.</div>
+        <div className="text-xs text-zinc-300">Readiness: {user.readiness}% • Confidence: {user.goalConfidence}%</div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<AppRoot />);
+</script>
+</body>
+</html>
